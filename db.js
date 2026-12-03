@@ -3,8 +3,8 @@
   'use strict';
 
   const DB_NAME = 'pancho-gym-2';
-  const DB_VERSION = 2;
-  const STORES = ['profiles', 'routines', 'sessions', 'measurements', 'photos', 'meals', 'nutritionGoals'];
+  const DB_VERSION = 3;
+  const STORES = ['profiles', 'routines', 'sessions', 'measurements', 'photos'];
   let connection;
 
   function open() {
@@ -34,11 +34,9 @@
           const store = db.createObjectStore('photos', { keyPath: 'id' });
           store.createIndex('profileId', 'profileId', { unique: false });
         }
+        // v3 elimina los almacenes del módulo Nutrición sin tocar los demás datos.
         for (const name of ['meals', 'nutritionGoals']) {
-          if (!db.objectStoreNames.contains(name)) {
-            const store = db.createObjectStore(name, { keyPath: 'id' });
-            store.createIndex('profileId', 'profileId', { unique: false });
-          }
+          if (db.objectStoreNames.contains(name)) db.deleteObjectStore(name);
         }
       };
       request.onsuccess = () => {
@@ -216,11 +214,11 @@
   }
 
   async function profileBundle(profileId) {
-    const [profile, routines, sessions, measurements, photos, meals, nutritionGoals] = await Promise.all([
+    const [profile, routines, sessions, measurements, photos] = await Promise.all([
       get('profiles', profileId), byProfile('routines', profileId), byProfile('sessions', profileId),
-      byProfile('measurements', profileId), byProfile('photos', profileId), byProfile('meals', profileId), byProfile('nutritionGoals', profileId)
+      byProfile('measurements', profileId), byProfile('photos', profileId)
     ]);
-    return { profile, routines, sessions, measurements, photos, meals, nutritionGoals };
+    return { profile, routines, sessions, measurements, photos };
   }
 
   async function allData() {
