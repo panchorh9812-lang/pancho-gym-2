@@ -84,3 +84,10 @@ python tests/smoke_test.py
 ```
 
 Las pruebas automatizadas comprueban inicio, perfiles aislados, rutinas, series, cargas, cronómetro, pausas, sesiones, medidas, estadísticas, fotos, persistencia, respaldo y restauración, Service Worker, modo offline y viewport móvil. El resultado detallado está en `TEST_REPORT.md`. La interfaz se probó con Chromium y un viewport móvil emulado; la instalación final en un Samsung físico debe verificarse también en el propio teléfono.
+
+
+## Módulo de Nutrición
+
+La navegación incluye Nutrición: permite configurar una meta calórica orientativa con edad, peso y estatura del perfil, sexo biológico para la ecuación de Mifflin-St Jeor, nivel de actividad y objetivo; registrar comidas con calorías y macronutrientes; adjuntar fotos y consultar el historial. Los registros se guardan localmente por perfil y se incluyen en los respaldos.
+
+**Límite actual:** adjuntar una foto no identifica alimentos automáticamente. Los valores deben introducirse y verificarse manualmente. Para reconocimiento visual con IA hace falta integrar un servicio de inferencia con una API segura en servidor; no se debe incrustar una clave privada en el JavaScript público. Las calorías calculadas son orientativas y no sustituyen asesoría profesional.
