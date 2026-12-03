@@ -69,7 +69,7 @@
   const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   const state = {
     view: 'inicio', profileId: localStorage.getItem('pg-active-profile') || 'profile-me',
-    profile: null, profiles: [], routines: [], sessions: [], measurements: [], photos: [], meals: [], nutritionGoal: null, mealPhotoUrls: [],
+    profile: null, profiles: [], routines: [], sessions: [], measurements: [], photos: [],
     editRoutine: null, editDayIndex: 0, showProfileCreate: false, smartGeneratorOpen: false,
     activeSession: null, paused: false, timerRemaining: 0, timerInterval: null,
     cardioTimer: { exIndex: null, remaining: 0, running: false }, cardioTimerInterval: null, exerciseTimerInterval: null,
@@ -119,10 +119,8 @@
       state.sessions = bundle.sessions.sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
       state.measurements = bundle.measurements.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       state.photos = bundle.photos.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      state.meals = (bundle.meals || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      state.nutritionGoal = (bundle.nutritionGoals || []).find(g => g.profileId === state.profileId) || null;
     } else {
-      state.routines = []; state.sessions = []; state.measurements = []; state.photos = []; state.meals = []; state.nutritionGoal = null;
+      state.routines = []; state.sessions = []; state.measurements = []; state.photos = [];
     }
     const active = state.sessions.find(s => s.status === 'active');
     if (active && (!state.activeSession || state.activeSession.profileId === state.profileId)) state.activeSession = active;
@@ -782,39 +780,6 @@
       <section class="panel"><div class="panel-heading"><div><span class="eyebrow">GALERÍA PERSONAL</span><h3>Registros guardados</h3></div><span class="chip">${photos.length} imágenes</span></div><div class="photo-gallery">${cards || '<div class="photo-empty empty-state"><div class="empty-symbol">▧</div><h3>Aún no hay fotografías</h3><p>Sube la primera foto para empezar tu seguimiento visual.</p></div>'}</div></section>`;
   }
 
-  function nutritionEstimate() {
-    const p = state.profile || {}, g = state.nutritionGoal || {};
-    const age = Number(p.age), weight = Number(p.weight), height = Number(p.height);
-    if (!age || age < 18 || !weight || !height || !g.sex) return null;
-    const bmr = 10 * weight + 6.25 * height - 5 * age + (g.sex === 'hombre' ? 5 : -161);
-    const factors = { sedentaria: 1.2, ligera: 1.375, moderada: 1.55, alta: 1.725 };
-    const tdee = Math.round(bmr * (factors[g.activity] || 1.2));
-    const adjustment = g.goal === 'perder' ? -300 : g.goal === 'ganar' ? 250 : 0;
-    return { bmr: Math.round(bmr), tdee, target: Math.max(1200, tdee + adjustment) };
-  }
-  function renderNutrition() {
-    for (const url of state.mealPhotoUrls) URL.revokeObjectURL(url);
-    state.mealPhotoUrls = [];
-    const mealsToday = state.meals.filter(m => m.date === today());
-    const meals = [...state.meals].sort((a,b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-    const totals = mealsToday.reduce((a,m) => ({ kcal:a.kcal+(+m.calories||0), protein:a.protein+(+m.protein||0), carbs:a.carbs+(+m.carbs||0), fat:a.fat+(+m.fat||0) }), {kcal:0,protein:0,carbs:0,fat:0});
-    const estimate = nutritionEstimate(), target = Number(state.nutritionGoal?.targetCalories) || estimate?.target || 0;
-    const percent = target ? Math.min(100, Math.round(totals.kcal / target * 100)) : 0;
-    const mealCards = meals.map(m => {
-      const photoUrl = m.blob ? URL.createObjectURL(m.blob) : null;
-      if (photoUrl) state.mealPhotoUrls.push(photoUrl);
-      return `<article class="meal-row">${photoUrl ? `<img src="${photoUrl}" alt="Foto de ${esc(m.name)}">` : '<span class="meal-placeholder">🍽</span>'}<div class="meal-main"><strong>${esc(m.name)}</strong><small>${fmtDate(m.date)} · ${esc(m.category)} · ${m.portion ? esc(m.portion) : 'Porción no indicada'}</small><span>${m.calories} kcal · P ${m.protein||0} g · C ${m.carbs||0} g · G ${m.fat||0} g</span></div><button class="mini-edit" data-action="delete-meal" data-id="${esc(m.id)}" aria-label="Eliminar comida">×</button></article>`;
-    }).join('');
-    return `<div class="page-heading"><div><span class="eyebrow">ALIMENTACIÓN Y OBJETIVOS</span><h1>Nutrición</h1><p>Registra tus comidas, fotos y macronutrientes. Tus datos se guardan en este dispositivo.</p></div><span class="local-badge">Por perfil</span></div>
-      <section class="nutrition-summary panel"><div class="nutrition-total"><span class="eyebrow">CONSUMIDO HOY</span><strong>${totals.kcal.toLocaleString('es-MX')} <small>kcal</small></strong><p>${target ? `${Math.max(0,target-totals.kcal).toLocaleString('es-MX')} kcal restantes de tu objetivo` : 'Configura tus datos para calcular una meta orientativa'}</p></div><div class="nutrition-progress"><div class="progress-track"><span style="width:${percent}%"></span></div><small>${target ? `${percent}% de ${target.toLocaleString('es-MX')} kcal` : 'Sin objetivo configurado'}</small></div><div class="nutrition-macros"><div><b>${Math.round(totals.protein)} g</b><small>Proteína</small></div><div><b>${Math.round(totals.carbs)} g</b><small>Carbohidratos</small></div><div><b>${Math.round(totals.fat)} g</b><small>Grasas</small></div></div></section>
-      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">META PERSONAL</span><h3>Calcula tus calorías diarias</h3></div>${estimate ? '<span class="chip">Estimación orientativa</span>' : ''}</div>
-      <form id="nutrition-goal-form" class="nutrition-goal-form"><label>Sexo biológico para la fórmula<select name="sex" required><option value="">Seleccionar</option><option value="mujer" ${state.nutritionGoal?.sex==='mujer'?'selected':''}>Mujer</option><option value="hombre" ${state.nutritionGoal?.sex==='hombre'?'selected':''}>Hombre</option></select></label><label>Actividad física<select name="activity"><option value="sedentaria" ${(!state.nutritionGoal?.activity||state.nutritionGoal?.activity==='sedentaria')?'selected':''}>Sedentaria</option><option value="ligera" ${state.nutritionGoal?.activity==='ligera'?'selected':''}>Ligera (1–3 días/semana)</option><option value="moderada" ${state.nutritionGoal?.activity==='moderada'?'selected':''}>Moderada (3–5 días/semana)</option><option value="alta" ${state.nutritionGoal?.activity==='alta'?'selected':''}>Alta (6–7 días/semana)</option></select></label><label>Objetivo<select name="goal"><option value="perder" ${state.nutritionGoal?.goal==='perder'?'selected':''}>Perder grasa</option><option value="mantener" ${(!state.nutritionGoal?.goal||state.nutritionGoal?.goal==='mantener')?'selected':''}>Mantener peso</option><option value="ganar" ${state.nutritionGoal?.goal==='ganar'?'selected':''}>Ganar masa muscular</option></select></label><label>Meta manual (kcal, opcional)<input type="number" name="targetCalories" min="800" max="7000" value="${state.nutritionGoal?.targetCalories||''}" placeholder="Usar cálculo automático"></label><button class="button button-primary" type="submit">Guardar objetivo</button></form>
-      ${estimate ? `<div class="nutrition-estimate"><div><small>Metabolismo basal estimado</small><b>${estimate.bmr.toLocaleString('es-MX')} kcal</b></div><div><small>Gasto diario estimado</small><b>${estimate.tdee.toLocaleString('es-MX')} kcal</b></div><div><small>Objetivo sugerido</small><b>${(Number(state.nutritionGoal?.targetCalories)||estimate.target).toLocaleString('es-MX')} kcal</b></div></div>` : '<p class="muted small-copy">Completa edad, peso y estatura en Mi perfil. La fórmula requiere seleccionar sexo y actividad. No calcula objetivos para menores de 18 años.</p>'}
-      <p class="nutrition-disclaimer">Estimación general, no indicación médica. La fórmula es aproximada y no sustituye la valoración de un profesional; no se recomienda usarla para menores de 18 años, embarazo o condiciones médicas sin orientación profesional.</p></section>
-      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">REGISTRO DE ALIMENTOS</span><h3>Agregar comida</h3></div><span class="chip">Foto opcional</span></div><form id="meal-form" class="meal-form"><label class="meal-photo-drop"><input type="file" name="mealPhoto" accept="image/*" capture="environment"><span>📷</span><strong>Tomar o subir foto</strong><small>JPG, PNG o WebP · máximo 12 MB</small></label><div class="meal-fields"><label>Alimento o platillo<input name="name" required maxlength="90" placeholder="Ej. Pechuga con arroz"></label><label>Comida<select name="category"><option>Desayuno</option><option>Comida</option><option>Cena</option><option>Colación</option></select></label><label>Porción<input name="portion" maxlength="60" placeholder="Ej. 150 g de pollo, 1 taza de arroz"></label><div class="macro-inputs"><label>Calorías (kcal)<input name="calories" type="number" min="0" max="5000" required placeholder="Ej. 520"></label><label>Proteína (g)<input name="protein" type="number" min="0" max="500" step="0.1" value="0"></label><label>Carbohidratos (g)<input name="carbs" type="number" min="0" max="800" step="0.1" value="0"></label><label>Grasas (g)<input name="fat" type="number" min="0" max="500" step="0.1" value="0"></label></div><label>Fecha<input type="date" name="date" value="${today()}" required></label><button class="button button-primary" type="submit">Guardar alimento</button></div></form><p class="nutrition-disclaimer">La foto se adjunta al registro, pero todavía no se reconoce automáticamente: los valores nutricionales deben introducirse o verificarse manualmente.</p></section>
-      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">HISTORIAL</span><h3>Comidas registradas</h3></div><span class="chip">${meals.length} registros</span></div><div class="meal-list">${mealCards || '<div class="empty-inline"><span>🍽</span><div><strong>Aún no hay comidas registradas</strong><p>Agrega tu primera comida para comenzar el seguimiento.</p></div></div>'}</div></section>`;
-  }
-
   function renderSettings() {
     return `<div class="page-heading"><div><span class="eyebrow">DATOS EN TU DISPOSITIVO</span><h1>Ajustes y respaldos</h1><p>Exporta o recupera perfiles, rutinas, sesiones, medidas y fotografías.</p></div><span class="local-badge">Sin nube · Sin cuentas</span></div>
       <section class="panel font-settings-panel"><div class="panel-heading"><div><span class="eyebrow">PERSONALIZACIÓN</span><h3>Color de la aplicación</h3><p>Elige el color principal que prefieras. Se guardará en este dispositivo.</p></div><span class="font-preview" aria-hidden="true">●</span></div><label class="font-size-control" for="app-color-select">Color de la aplicación<select id="app-color-select" aria-label="Color de la aplicación">${[['morado','Morado'],['verde','Verde'],['rosa','Rosa'],['vino','Vino'],['blanco','Blanco']].map(([value,label]) => `<option value="${value}" ${applyAppColor() === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><small class="font-settings-note">El cambio se aplica al instante y se conserva en este dispositivo.</small></section>
@@ -838,7 +803,6 @@
     else if (state.view === 'entrenar') content = renderTraining();
     else if (state.view === 'progreso') content = renderProgress();
     else if (state.view === 'fotos') content = renderPhotos();
-    else if (state.view === 'nutricion') content = renderNutrition();
     else if (state.view === 'ajustes') content = renderSettings();
     else content = renderHome();
     root.innerHTML = content + (state.detailExercise ? renderExerciseDetail(state.detailExercise) : '');
@@ -894,8 +858,7 @@
     notify('Preparando respaldo…');
     const data = await GymDB.allData();
     const photos = await Promise.all(data.photos.map(async p => ({ ...p, dataUrl: await blobToDataUrl(p.blob), blob: undefined })));
-    const meals = await Promise.all(data.meals.map(async m => ({ ...m, dataUrl: m.blob ? await blobToDataUrl(m.blob) : null, blob: undefined })));
-    const backup = { app: 'PANCHO GYM 2.0', backupVersion: 1, exportedAt: new Date().toISOString(), activeProfileId: state.profileId, profiles: data.profiles, routines: data.routines, sessions: data.sessions, measurements: data.measurements, photos, meals, nutritionGoals: data.nutritionGoals };
+    const backup = { app: 'PANCHO GYM 2.0', backupVersion: 1, exportedAt: new Date().toISOString(), activeProfileId: state.profileId, profiles: data.profiles, routines: data.routines, sessions: data.sessions, measurements: data.measurements, photos };
     const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = `PANCHO_GYM_2.0_respaldo_${today()}.json`; document.body.append(a); a.click(); a.remove();
@@ -917,10 +880,7 @@
       if (typeof p.dataUrl !== 'string') throw new Error('El respaldo contiene una foto sin datos.');
       const { dataUrl, ...rest } = p; return { ...rest, blob: dataUrlToBlob(dataUrl) };
     });
-    const meals = (parsed.meals || []).map(m => { const { dataUrl, ...rest } = m; return { ...rest, blob: dataUrl ? dataUrlToBlob(dataUrl) : null }; });
-    const nutritionGoals = Array.isArray(parsed.nutritionGoals) ? parsed.nutritionGoals : [];
-    for (const row of [...meals, ...nutritionGoals]) if (!row.id || !ids.has(row.profileId)) throw new Error('Hay registros nutricionales sin un perfil válido.');
-    const data = { profiles: parsed.profiles, routines: parsed.routines, sessions: parsed.sessions, measurements: parsed.measurements, photos, meals, nutritionGoals };
+    const data = { profiles: parsed.profiles, routines: parsed.routines, sessions: parsed.sessions, measurements: parsed.measurements, photos };
     if (!confirm(`Vas a reemplazar TODOS los datos guardados en este dispositivo (${state.profiles.length} perfiles actuales) por el respaldo del ${fmtDate(parsed.exportedAt)}. Esta acción no se puede deshacer.\n\n¿Has descargado una copia de seguridad de los datos actuales?`)) return;
     await GymDB.replaceAll(data);
     state.profileId = ids.has(parsed.activeProfileId) ? parsed.activeProfileId : (parsed.profiles.find(p => p.id === 'profile-me')?.id || parsed.profiles[0].id); localStorage.setItem('pg-active-profile', state.profileId);
@@ -1013,7 +973,6 @@
       case 'finish-workout': if (confirm('¿Has terminado tu entrenamiento? Se guardará en el historial.')) { clearInterval(state.timerInterval); clearInterval(state.exerciseTimerInterval); state.exerciseTimerInterval = null; state.activeSession.exercises.forEach(ex => { if (!ex.cardioRole && ex.timerStartedAt) { ex.timerElapsedSeconds = exerciseElapsed(ex); ex.timerStartedAt = null; } }); stopCardioTimer(); const started = new Date(state.activeSession.startedAt).getTime(); const s = { ...state.activeSession, status: 'completed', endedAt: new Date().toISOString(), durationSeconds: Math.max(0, Math.round((Date.now() - started) / 1000)) }; await GymDB.put('sessions', s); state.activeSession = null; state.paused = false; state.timerRemaining = 0; notify('¡Sesión completada! Tu progreso se ha guardado.'); await render(); } break;
       case 'jump-measurement': $('#measurement-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'delete-measurement': if (confirm('¿Eliminar este registro de medidas?')) { await GymDB.remove('measurements', id); notify('Registro eliminado.'); await render(); } break;
-      case 'delete-meal': if (confirm('¿Eliminar este registro de comida?')) { await GymDB.remove('meals', id); notify('Comida eliminada.'); await render(); } break;
       case 'delete-photo': if (confirm('¿Eliminar esta fotografía de forma permanente?')) { await GymDB.remove('photos', id); state.photoCompare = state.photoCompare.filter(x => x !== id); notify('Fotografía eliminada.'); await render(); } break;
       case 'export-backup': await exportBackup(); break;
       case 'install-app': if (state.installPrompt) { state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt = null; await render(); } else notify('Abre el menú de Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».', 'info'); break;
@@ -1245,16 +1204,6 @@
       }
       if (form.id === 'measurement-form') await saveMeasurement(form);
       if (form.id === 'photo-form') await addPhoto(form);
-      if (form.id === 'nutrition-goal-form') {
-        const fd = new FormData(form); const row = { id: state.nutritionGoal?.id || uid('nutrition'), profileId: state.profileId, sex: fd.get('sex'), activity: fd.get('activity'), goal: fd.get('goal'), targetCalories: fd.get('targetCalories') ? Number(fd.get('targetCalories')) : null, updatedAt: new Date().toISOString() };
-        await GymDB.put('nutritionGoals', row); notify('Objetivo nutricional guardado.'); await render();
-      }
-      if (form.id === 'meal-form') {
-        const fd = new FormData(form), file = fd.get('mealPhoto');
-        if (file?.size && (!file.type.startsWith('image/') || file.size > 12*1024*1024)) throw new Error('La foto debe ser una imagen de máximo 12 MB.');
-        const meal = { id: uid('meal'), profileId: state.profileId, name: String(fd.get('name')).trim(), category: fd.get('category'), portion: String(fd.get('portion')||'').trim(), calories: Number(fd.get('calories')), protein: Number(fd.get('protein'))||0, carbs: Number(fd.get('carbs'))||0, fat: Number(fd.get('fat'))||0, date: fd.get('date')||today(), blob: file?.size ? file : null, createdAt: new Date().toISOString() };
-        await GymDB.put('meals', meal); notify('Comida guardada en tu historial nutricional.'); await render();
-      }
     } catch (error) { console.error(error); notify(error.message || 'No se pudieron guardar los cambios.', 'error'); }
   });
 
@@ -1264,7 +1213,7 @@
       if (state.profiles.length <= 1) return;
       if (!confirm(`¿Eliminar el perfil «${state.profile.name}» y todos sus datos, rutinas, fotos e historial? Esta acción no se puede deshacer.`)) return;
       const bundle = await GymDB.profileBundle(state.profileId);
-      for (const store of ['routines','sessions','measurements','photos','meals','nutritionGoals']) for (const record of (bundle[store] || [])) await GymDB.remove(store, record.id);
+      for (const store of ['routines','sessions','measurements','photos']) for (const record of (bundle[store] || [])) await GymDB.remove(store, record.id);
       await GymDB.remove('profiles', state.profileId); state.activeSession = null; state.profileId = state.profiles.find(p => p.id !== state.profileId)?.id || ''; state.view = 'inicio'; notify('Perfil y sus datos eliminados.'); await render();
     }
   });
