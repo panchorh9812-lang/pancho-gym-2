@@ -3,8 +3,8 @@
   'use strict';
 
   const DB_NAME = 'pancho-gym-2';
-  const DB_VERSION = 1;
-  const STORES = ['profiles', 'routines', 'sessions', 'measurements', 'photos'];
+  const DB_VERSION = 2;
+  const STORES = ['profiles', 'routines', 'sessions', 'measurements', 'photos', 'meals', 'nutritionGoals'];
   let connection;
 
   function open() {
@@ -33,6 +33,12 @@
         if (!db.objectStoreNames.contains('photos')) {
           const store = db.createObjectStore('photos', { keyPath: 'id' });
           store.createIndex('profileId', 'profileId', { unique: false });
+        }
+        for (const name of ['meals', 'nutritionGoals']) {
+          if (!db.objectStoreNames.contains(name)) {
+            const store = db.createObjectStore(name, { keyPath: 'id' });
+            store.createIndex('profileId', 'profileId', { unique: false });
+          }
         }
       };
       request.onsuccess = () => {
@@ -210,11 +216,11 @@
   }
 
   async function profileBundle(profileId) {
-    const [profile, routines, sessions, measurements, photos] = await Promise.all([
+    const [profile, routines, sessions, measurements, photos, meals, nutritionGoals] = await Promise.all([
       get('profiles', profileId), byProfile('routines', profileId), byProfile('sessions', profileId),
-      byProfile('measurements', profileId), byProfile('photos', profileId)
+      byProfile('measurements', profileId), byProfile('photos', profileId), byProfile('meals', profileId), byProfile('nutritionGoals', profileId)
     ]);
-    return { profile, routines, sessions, measurements, photos };
+    return { profile, routines, sessions, measurements, photos, meals, nutritionGoals };
   }
 
   async function allData() {
