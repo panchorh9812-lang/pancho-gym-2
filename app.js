@@ -147,6 +147,8 @@
     const status = $('#network-status');
     status.classList.toggle('offline', !navigator.onLine);
     status.querySelector('span').textContent = navigator.onLine ? 'Local' : 'Sin conexión';
+    const streakBadge = $('#topbar-streak');
+    if (streakBadge) { const streak = getStreak(); streakBadge.innerHTML = `<span class="topbar-streak-flame" aria-hidden="true">🔥</span><span class="topbar-streak-count">${streak.current}</span><span class="topbar-streak-label">${streak.current === 1 ? 'día de racha' : 'días de racha'}</span>`; streakBadge.title = `Racha actual: ${streak.current} días · Mejor racha: ${streak.best} días`; }
   }
   function metricCard(label, value, suffix, icon, note = '') {
     return `<article class="metric-card"><div class="metric-top"><span>${esc(label)}</span><b>${icon}</b></div><strong>${esc(value)}<small>${esc(suffix || '')}</small></strong>${note ? `<p>${esc(note)}</p>` : ''}</article>`;
