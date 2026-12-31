@@ -1,5 +1,5 @@
 /* Offline shell. IndexedDB data is intentionally never cached or cleared here. */
-const CACHE_NAME = 'pancho-gym-shell-v37-calories-7am';
+const CACHE_NAME = 'pancho-gym-shell-v38-streak';
 const CORE_ASSETS = [
   './', './index.html', './styles.css', './db.js', './app.js', './manifest.webmanifest',
   './assets/icons/icon.svg', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
