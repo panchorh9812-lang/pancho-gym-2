@@ -341,3 +341,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .sticky-workout-actions{bottom:calc(110px + env(safe-area-inset-bottom))}
 }
 @media(max-width:390px){.calorie-side{gap:7px}.calorie-side .metric-card{padding:10px}.calorie-side .metric-card>strong{font-size:20px}.nav-item{font-size:8px}}
+
+
+/* Racha diaria de entrenamiento */
+.streak-card{display:flex;align-items:center;gap:14px;padding:16px 18px;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--accent,#9b6cff) 42%,transparent);border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent,#9b6cff) 17%,var(--panel,#1b1b22)),var(--panel,#1b1b22));}
+.streak-flame{font-size:34px;line-height:1;filter:drop-shadow(0 3px 8px #ff8a3344)}.streak-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.streak-copy>strong{font-size:1.18rem}.streak-copy>small,.streak-best>small{color:var(--muted,#aaa);font-size:.72rem}.streak-best{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:66px;padding-left:12px;border-left:1px solid var(--border,#444)}.streak-best>strong{font-size:1.35rem;color:var(--accent,#b58cff)}
