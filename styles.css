@@ -362,3 +362,13 @@ body:has(.profile-view) .profile-view>.panel{width:100%;max-width:none;box-sizin
 @media(max-width:1000px){body:has(.profile-view) .app-shell{width:calc(100% - 32px);}}
 @media(max-width:720px){body:has(.profile-view) .app-shell{width:100%;max-width:100%;margin:0;padding-left:12px;padding-right:12px;}}
 @media(max-width:420px){body:has(.profile-view) .app-shell{padding-left:9px;padding-right:9px;}}
+
+
+/* Tema Gengar · violeta espectral, lavanda y acentos magenta */
+html[data-app-color="gengar"]{--lime:#a855f7;--lime-dark:#6d28d9;--bg:#10091b;--surface:#1b1029;--surface-2:#251538;--surface-3:#321b47;--line:#4b2867;--text:#f6edff;--muted:#b9a4ce}
+html[data-app-color="gengar"] body{background:radial-gradient(ellipse at 12% 5%,rgba(168,85,247,.22),transparent 34%),radial-gradient(ellipse at 88% 48%,rgba(217,70,239,.12),transparent 36%),linear-gradient(145deg,#10091b,#160d25 58%,#0c0814)}
+html[data-app-color="gengar"] .hero-panel{border-color:#65358a;background:radial-gradient(circle at 86% 35%,rgba(192,132,252,.2),transparent 32%),linear-gradient(115deg,#211033 0%,#32164b 58%,#180d29 100%)}
+html[data-app-color="gengar"] .button-primary,html[data-app-color="gengar"] .nav-item.active{background:linear-gradient(135deg,#9333ea,#6d28d9);color:#fff}
+html[data-app-color="gengar"] .brand-mark{background:linear-gradient(145deg,#c084fc,#7e22ce);color:#190b27;box-shadow:0 8px 25px rgba(168,85,247,.3)}
+html[data-app-color="gengar"] .panel,html[data-app-color="gengar"] .metric-card,html[data-app-color="gengar"] .routine-card{border-color:color-mix(in srgb,#a855f7 25%,var(--line))}
+html[data-app-color="gengar"] .topbar-streak{border-color:rgba(192,132,252,.45);background:rgba(126,34,206,.18)}
