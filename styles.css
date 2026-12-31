@@ -372,3 +372,31 @@ html[data-app-color="gengar"] .button-primary,html[data-app-color="gengar"] .nav
 html[data-app-color="gengar"] .brand-mark{background:linear-gradient(145deg,#c084fc,#7e22ce);color:#190b27;box-shadow:0 8px 25px rgba(168,85,247,.3)}
 html[data-app-color="gengar"] .panel,html[data-app-color="gengar"] .metric-card,html[data-app-color="gengar"] .routine-card{border-color:color-mix(in srgb,#a855f7 25%,var(--line))}
 html[data-app-color="gengar"] .topbar-streak{border-color:rgba(192,132,252,.45);background:rgba(126,34,206,.18)}
+
+
+/* Tema Snorlax · azul noche, verde tranquilo y crema */
+html[data-app-color="snorlax"]{--lime:#8fc7a2;--lime-dark:#4c8d70;--bg:#0b1720;--surface:#142632;--surface-2:#1c3440;--surface-3:#294653;--line:#355767;--text:#eff5e9;--muted:#a9c0b8}
+html[data-app-color="snorlax"] body{background:radial-gradient(ellipse at 12% 5%,rgba(143,199,162,.18),transparent 34%),radial-gradient(ellipse at 88% 48%,rgba(93,151,168,.13),transparent 36%),linear-gradient(145deg,#0b1720,#122631 58%,#0a151d)}
+html[data-app-color="snorlax"] .hero-panel{border-color:#477b70;background:radial-gradient(circle at 86% 35%,rgba(190,213,160,.17),transparent 32%),linear-gradient(115deg,#18343a 0%,#244b50 58%,#172b34 100%)}
+html[data-app-color="snorlax"] .button-primary,html[data-app-color="snorlax"] .nav-item.active{background:linear-gradient(135deg,#9bc9a4,#568d78);color:#10251f}
+html[data-app-color="snorlax"] .brand-mark{background:linear-gradient(145deg,#d7e4b0,#75ad8e);color:#10251f;box-shadow:0 8px 25px rgba(143,199,162,.25)}
+html[data-app-color="snorlax"] .panel,html[data-app-color="snorlax"] .metric-card,html[data-app-color="snorlax"] .routine-card{border-color:color-mix(in srgb,#8fc7a2 24%,var(--line))}
+html[data-app-color="snorlax"] .topbar-streak{border-color:rgba(190,213,160,.4);background:rgba(86,141,120,.18)}
+
+/* Tema Mimikyu · tela, carbón, amarillo cosido y tonos fantasma */
+html[data-app-color="mimikyu"]{--lime:#e8c86b;--lime-dark:#a8893b;--bg:#171511;--surface:#242019;--surface-2:#302a20;--surface-3:#40372a;--line:#5a4a34;--text:#f5eedf;--muted:#c2b69b}
+html[data-app-color="mimikyu"] body{background:radial-gradient(ellipse at 12% 5%,rgba(232,200,107,.16),transparent 34%),radial-gradient(ellipse at 88% 48%,rgba(139,116,83,.14),transparent 36%),linear-gradient(145deg,#171511,#211c17 58%,#100f0d)}
+html[data-app-color="mimikyu"] .hero-panel{border-color:#75613a;background:radial-gradient(circle at 86% 35%,rgba(232,200,107,.16),transparent 32%),linear-gradient(115deg,#30291e 0%,#413323 58%,#211b16 100%)}
+html[data-app-color="mimikyu"] .button-primary,html[data-app-color="mimikyu"] .nav-item.active{background:linear-gradient(135deg,#f0d77f,#b49345);color:#211a0e}
+html[data-app-color="mimikyu"] .brand-mark{background:linear-gradient(145deg,#f2dc91,#c0a052);color:#251d11;box-shadow:0 8px 25px rgba(232,200,107,.22)}
+html[data-app-color="mimikyu"] .panel,html[data-app-color="mimikyu"] .metric-card,html[data-app-color="mimikyu"] .routine-card{border-color:color-mix(in srgb,#e8c86b 23%,var(--line))}
+html[data-app-color="mimikyu"] .topbar-streak{border-color:rgba(232,200,107,.4);background:rgba(180,147,69,.16)}
+
+/* Tema Spider-Man · rojo arácnido, azul profundo y negro */
+html[data-app-color="spiderman"]{--lime:#ef3b45;--lime-dark:#b51f2b;--bg:#090f1c;--surface:#111d31;--surface-2:#192b46;--surface-3:#243c5c;--line:#345477;--text:#f2f5fb;--muted:#aabbd2}
+html[data-app-color="spiderman"] body{background:radial-gradient(ellipse at 12% 5%,rgba(239,59,69,.2),transparent 34%),radial-gradient(ellipse at 88% 48%,rgba(44,111,190,.2),transparent 36%),linear-gradient(145deg,#090f1c,#101d33 58%,#080d18)}
+html[data-app-color="spiderman"] .hero-panel{border-color:#a92d3d;background:radial-gradient(circle at 86% 35%,rgba(48,120,202,.22),transparent 32%),linear-gradient(115deg,#25182a 0%,#172e50 58%,#101827 100%)}
+html[data-app-color="spiderman"] .button-primary,html[data-app-color="spiderman"] .nav-item.active{background:linear-gradient(135deg,#ef3b45,#b51f2b);color:#fff}
+html[data-app-color="spiderman"] .brand-mark{background:linear-gradient(145deg,#ef3b45,#286fc0);color:#fff;box-shadow:0 8px 25px rgba(239,59,69,.25)}
+html[data-app-color="spiderman"] .panel,html[data-app-color="spiderman"] .metric-card,html[data-app-color="spiderman"] .routine-card{border-color:color-mix(in srgb,#397fc3 25%,var(--line))}
+html[data-app-color="spiderman"] .topbar-streak{border-color:rgba(239,59,69,.45);background:rgba(181,31,43,.16)}
