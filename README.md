@@ -86,8 +86,10 @@ python tests/smoke_test.py
 Las pruebas automatizadas comprueban inicio, perfiles aislados, rutinas, series, cargas, cronómetro, pausas, sesiones, medidas, estadísticas, fotos, persistencia, respaldo y restauración, Service Worker, modo offline y viewport móvil. El resultado detallado está en `TEST_REPORT.md`. La interfaz se probó con Chromium y un viewport móvil emulado; la instalación final en un Samsung físico debe verificarse también en el propio teléfono.
 
 
-## Módulo de Nutrición
+## Versión 2.1
 
-La navegación incluye Nutrición: permite configurar una meta calórica orientativa con edad, peso y estatura del perfil, sexo biológico para la ecuación de Mifflin-St Jeor, nivel de actividad y objetivo; registrar comidas con calorías y macronutrientes; adjuntar fotos y consultar el historial. Los registros se guardan localmente por perfil y se incluyen en los respaldos.
-
-**Límite actual:** adjuntar una foto no identifica alimentos automáticamente. Los valores deben introducirse y verificarse manualmente. Para reconocimiento visual con IA hace falta integrar un servicio de inferencia con una API segura en servidor; no se debe incrustar una clave privada en el JavaScript público. Las calorías calculadas son orientativas y no sustituyen asesoría profesional.
+- Se retira el módulo anterior de nutrición; el apartado Calorías registra límite diario y consumo manual, sin fotos ni reconocimiento de alimentos.
+- Al finalizar cada sesión se guarda una estimación orientativa de calorías quemadas basada en peso del perfil, duración y cardio completado.
+- El peso por serie se puede introducir en kg o lb; se almacena normalizado en kg.
+- Mensajes de motivación al iniciar y al alcanzar 50%, 90% y 100% de avance.
+- Recordatorio diario configurado a las 07:00, hora local. Las notificaciones requieren permiso y que la PWA permanezca activa; para entregarlas con la app cerrada se necesita un servicio push.
