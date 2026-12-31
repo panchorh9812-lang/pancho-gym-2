@@ -400,3 +400,25 @@ html[data-app-color="spiderman"] .button-primary,html[data-app-color="spiderman"
 html[data-app-color="spiderman"] .brand-mark{background:linear-gradient(145deg,#ef3b45,#286fc0);color:#fff;box-shadow:0 8px 25px rgba(239,59,69,.25)}
 html[data-app-color="spiderman"] .panel,html[data-app-color="spiderman"] .metric-card,html[data-app-color="spiderman"] .routine-card{border-color:color-mix(in srgb,#397fc3 25%,var(--line))}
 html[data-app-color="spiderman"] .topbar-streak{border-color:rgba(239,59,69,.45);background:rgba(181,31,43,.16)}
+
+
+/* Racha: llama apagada hasta activarse y celebración a pantalla completa */
+.streak-flame,.topbar-streak-flame{display:inline-flex;align-items:center;justify-content:center;transition:filter .35s,transform .35s}
+.streak-flame.is-unlit,.topbar-streak-flame.is-unlit{filter:grayscale(1) brightness(.48);opacity:.62}
+.streak-flame.is-lit,.topbar-streak-flame.is-lit{filter:drop-shadow(0 0 9px rgba(255,137,40,.75));animation:streakFlamePulse 1.8s ease-in-out infinite}
+.streak-card.streak-active{border-color:color-mix(in srgb,#ff8a32 40%,var(--line))}
+@keyframes streakFlamePulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 5px rgba(255,137,40,.45))}50%{transform:scale(1.13);filter:drop-shadow(0 0 14px rgba(255,137,40,.9))}}
+.streak-celebration{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(circle at 50% 48%,rgba(255,111,31,.28),transparent 34%),radial-gradient(circle at 50% 50%,rgba(109,40,217,.28),transparent 65%),rgba(5,5,12,.96);backdrop-filter:blur(12px);animation:streakScreenIn .45s ease-out both}
+.streak-celebration-glow{position:absolute;width:min(90vw,620px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent,#ffb34766,transparent,#a855f766,transparent);filter:blur(18px);animation:streakGlowSpin 5s linear infinite}
+.streak-celebration-content{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:13px;color:#fff;animation:streakContentPop .75s cubic-bezier(.2,.85,.25,1.25) both}
+.streak-celebration-kicker{font-size:clamp(12px,3vw,17px);font-weight:900;letter-spacing:.2em;color:#ffd18a}
+.streak-celebration-fire{font-size:clamp(100px,25vw,190px);line-height:1.15;filter:drop-shadow(0 0 25px #ff7b22);animation:streakFireRise 1s ease-in-out infinite alternate}
+.streak-celebration-content>strong{font-size:clamp(23px,6vw,42px);font-weight:950;letter-spacing:-.04em;text-shadow:0 4px 25px #ff7b2266}
+.streak-celebration-content>p{margin:0;color:#e9dff7;font-size:clamp(14px,3.5vw,18px)}
+.streak-celebration-spark{color:#ffd18a;font-size:24px;letter-spacing:.2em;animation:streakSpark 1.2s ease-in-out infinite alternate}
+.streak-celebration.is-leaving{animation:streakScreenOut .6s ease-in both}
+@keyframes streakScreenIn{from{opacity:0}to{opacity:1}} @keyframes streakScreenOut{to{opacity:0;transform:scale(1.04)}}
+@keyframes streakContentPop{from{opacity:0;transform:translateY(35px) scale(.78)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes streakFireRise{from{transform:translateY(5px) scale(.96) rotate(-3deg)}to{transform:translateY(-8px) scale(1.08) rotate(3deg)}}
+@keyframes streakGlowSpin{to{transform:rotate(360deg)}} @keyframes streakSpark{from{opacity:.5;transform:scale(.9)}to{opacity:1;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.streak-flame.is-lit,.streak-celebration,.streak-celebration-glow,.streak-celebration-content,.streak-celebration-fire,.streak-celebration-spark{animation:none!important}}
