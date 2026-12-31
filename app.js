@@ -5,7 +5,9 @@
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
   const uid = (prefix = 'id') => `${prefix}-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
-  const today = () => new Date().toISOString().slice(0, 10);
+  const MEXICO_TIME_ZONE = 'America/Mexico_City';
+  const mexicoDateKey = (date = new Date()) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: MEXICO_TIME_ZONE, year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(date); const v = t => p.find(x => x.type === t)?.value || ''; return v('year')+'-'+v('month')+'-'+v('day'); };
+  const today = () => mexicoDateKey();
   const EXERCISES = {
     'squat': { name: 'Sentadilla', muscle: 'Piernas y glúteos', category: 'Fuerza', image: 'squat.svg', instructions: 'Coloca los pies algo más abiertos que las caderas y baja flexionando cadera y rodillas.', start: 'Pies apoyados, abdomen firme, pecho abierto y mirada al frente.', execution: 'Desciende con control hasta donde mantengas la espalda neutra y empuja el suelo para subir.', mistakes: 'Juntar las rodillas, levantar los talones o redondear la espalda.' },
     'push-up': { name: 'Flexión de brazos', muscle: 'Pecho y tríceps', category: 'Fuerza', image: 'push-up.svg', instructions: 'Coloca las manos un poco más abiertas que los hombros y mantén el cuerpo alineado.', start: 'Plancha alta, manos debajo o ligeramente fuera de los hombros.', execution: 'Flexiona los codos para acercar el pecho al suelo y empuja hasta extender los brazos.', mistakes: 'Dejar caer la cadera, abrir demasiado los codos o acortar el recorrido.' },
@@ -148,7 +150,7 @@
     status.classList.toggle('offline', !navigator.onLine);
     status.querySelector('span').textContent = navigator.onLine ? 'Local' : 'Sin conexión';
     const streakBadge = $('#topbar-streak');
-    if (streakBadge) { const streak = getStreak(); streakBadge.innerHTML = `<span class="topbar-streak-flame" aria-hidden="true">🔥</span><span class="topbar-streak-count">${streak.current}</span><span class="topbar-streak-label">${streak.current === 1 ? 'día de racha' : 'días de racha'}</span>`; streakBadge.title = `Racha actual: ${streak.current} días · Mejor racha: ${streak.best} días`; }
+    if (streakBadge) { const streak = getStreak(); const lit = streak.lastDate === mexicoDateKey(); streakBadge.innerHTML = `<span class="topbar-streak-flame ${lit ? 'is-lit' : 'is-unlit'}" aria-hidden="true">${lit ? '🔥' : '♨️'}</span><span class="topbar-streak-count">${streak.current}</span><span class="topbar-streak-label">${streak.current === 1 ? 'día de racha' : 'días de racha'}</span>`; streakBadge.title = `Racha actual: ${streak.current} días · Mejor racha: ${streak.best} días`; }
   }
   function metricCard(label, value, suffix, icon, note = '') {
     return `<article class="metric-card"><div class="metric-top"><span>${esc(label)}</span><b>${icon}</b></div><strong>${esc(value)}<small>${esc(suffix || '')}</small></strong>${note ? `<p>${esc(note)}</p>` : ''}</article>`;
@@ -698,17 +700,24 @@
   }
   function startCardioTimer(index, reset = false) { const ex = state.activeSession && state.activeSession.exercises[index]; if (!ex || !ex.cardioRole || state.paused) return; const duration = ex.cardioRole === 'cardio-start' ? 1200 : 600; if (reset || state.cardioTimer.exIndex !== index) state.cardioTimer = { exIndex: index, remaining: duration, running: false }; if (state.cardioTimer.remaining <= 0) state.cardioTimer.remaining = duration; stopCardioTimer(); state.cardioTimer.running = true; const paint = () => { const clock = document.querySelector('[data-cardio-clock="' + index + '"]'); if (clock) { clock.textContent = formatCountdown(state.cardioTimer.remaining); const small = clock.parentElement.querySelector('small'); if (small) small.textContent = state.cardioTimer.remaining === 0 ? '¡Tiempo completado!' : state.cardioTimer.running ? 'Temporizador en marcha' : 'Temporizador pausado'; } }; paint(); state.cardioTimerInterval = setInterval(() => { if (state.paused || !state.cardioTimer.running) return; state.cardioTimer.remaining = Math.max(0, state.cardioTimer.remaining - 1); paint(); if (!state.cardioTimer.remaining) { stopCardioTimer(); paint(); ex.sets.forEach(set => { set.done = true; }); ex.timerCompleted = true; ex.timerElapsedSeconds = duration; ex.completedAt = new Date().toISOString(); GymDB.put('sessions', state.activeSession).then(async () => { const p = workoutProgress(state.activeSession); await checkWorkoutMilestones(state.activeSession, p.pct); await render(); }).catch(error => notify(error.message || 'No se pudo guardar el cardio.', 'error')); const button = document.querySelector('[data-action="cardio-timer-toggle"][data-index="' + index + '"]'); if (button) { button.disabled = true; button.textContent = 'Completado'; } notify(ex.cardioRole === 'cardio-start' ? '¡Cardio inicial completado y marcado como realizado!' : '¡Cardio final completado y marcado como realizado!'); } }, 1000); }
   const STREAK_KEY_PREFIX = 'pg-workout-streak-';
-  function localDateKey(date = new Date()) { const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0'); return y+'-'+m+'-'+d; }
+  function localDateKey(date = new Date()) { return mexicoDateKey(date); }
   function getStreak() { try { return JSON.parse(localStorage.getItem(STREAK_KEY_PREFIX+state.profileId)) || {current:0,best:0,lastDate:''}; } catch (_) { return {current:0,best:0,lastDate:''}; } }
   function registerWorkoutStreak() {
-    const streak=getStreak(), todayKey=localDateKey();
-    if (streak.lastDate===todayKey) return streak;
-    const yesterday=new Date(); yesterday.setDate(yesterday.getDate()-1);
-    streak.current = streak.lastDate===localDateKey(yesterday) ? (Number(streak.current)||0)+1 : 1;
+    const streak=getStreak(), todayKey=mexicoDateKey();
+    if (streak.lastDate===todayKey) return {streak,activated:false};
+    const [year,month,day]=todayKey.split('-').map(Number);
+    const yesterdayKey=new Date(Date.UTC(year,month-1,day-1,12)).toISOString().slice(0,10);
+    streak.current=streak.lastDate===yesterdayKey?(Number(streak.current)||0)+1:1;
     streak.best=Math.max(Number(streak.best)||0,streak.current); streak.lastDate=todayKey;
-    localStorage.setItem(STREAK_KEY_PREFIX+state.profileId,JSON.stringify(streak)); return streak;
+    localStorage.setItem(STREAK_KEY_PREFIX+state.profileId,JSON.stringify(streak)); return {streak,activated:true};
   }
-  function streakMarkup() { const s=getStreak(); return `<section class="streak-card"><div class="streak-flame">🔥</div><div class="streak-copy"><span class="eyebrow">RACHA DE ENTRENAMIENTO</span><strong>${s.current} ${s.current===1?'día':'días'} seguidos</strong><small>${s.current ? '¡Sigue sumando días de constancia!' : 'Inicia tu rutina para comenzar tu racha.'}</small></div><div class="streak-best"><strong>${s.best}</strong><small>MEJOR RACHA</small></div></section>`; }
+  function showStreakCelebration(streak) {
+    document.querySelector('.streak-celebration')?.remove();
+    const overlay=document.createElement('div'); overlay.className='streak-celebration'; overlay.setAttribute('role','status'); overlay.setAttribute('aria-live','polite');
+    overlay.innerHTML=`<div class="streak-celebration-glow"></div><div class="streak-celebration-content"><span class="streak-celebration-kicker">¡NUEVA RACHA ACTIVADA!</span><div class="streak-celebration-fire" aria-hidden="true">🔥</div><strong>${streak.current} ${streak.current===1?'DÍA':'DÍAS'} DE CONSTANCIA</strong><p>¡Tu esfuerzo mantiene la llama encendida!</p><span class="streak-celebration-spark">✦　✧　✦</span></div>`;
+    document.body.appendChild(overlay); window.setTimeout(()=>{overlay.classList.add('is-leaving');window.setTimeout(()=>overlay.remove(),650);},3200);
+  }
+  function streakMarkup() { const s=getStreak(), lit=s.lastDate===mexicoDateKey(); return `<section class="streak-card ${lit?'streak-active':''}"><div class="streak-flame ${lit?'is-lit':'is-unlit'}">${lit?'🔥':'♨️'}</div><div class="streak-copy"><span class="eyebrow">RACHA DE ENTRENAMIENTO</span><strong>${s.current} ${s.current===1?'día':'días'} seguidos</strong><small>${lit?'¡La llama está encendida! Sigue sumando días.':'Inicia tu entrenamiento para encender la llama.'}</small></div><div class="streak-best"><strong>${s.best}</strong><small>MEJOR RACHA</small></div></section>`; }
   function renderTraining() {
     const session = state.activeSession && state.activeSession.profileId === state.profileId && state.activeSession.status === 'active' ? state.activeSession : null;
     if (session) {
@@ -991,7 +1000,7 @@
       case 'start-selected-workout': {
         const rid = $('#training-routine')?.value || state.routines[0]?.id;
         const routine = state.routines.find(r => r.id === rid); if (!routine) return notify('No se encontró la rutina seleccionada.', 'error');
-        const streak = registerWorkoutStreak(); const session = newSession(routine); await GymDB.put('sessions', session); state.activeSession = session; state.selectedRoutineId = routine.id; state.paused = false; state.timerRemaining = 0; state.view = 'entrenar'; await render(); notify(streak.current > 1 ? `🔥 ¡Racha de ${streak.current} días! Sigue así, cada sesión cuenta.` : '🔥 ¡Tu racha comienza hoy! Vamos con todo.'); break;
+        const streakResult = registerWorkoutStreak(); const streak = streakResult.streak; const session = newSession(routine); await GymDB.put('sessions', session); state.activeSession = session; state.selectedRoutineId = routine.id; state.paused = false; state.timerRemaining = 0; state.view = 'entrenar'; await render(); if (streakResult.activated) showStreakCelebration(streak); notify(streak.current > 1 ? `🔥 ¡Racha de ${streak.current} días! Sigue así, cada sesión cuenta.` : '🔥 ¡Tu racha comienza hoy! Vamos con todo.'); break;
       }
       case 'exercise-detail': state.detailExercise = id; await render(); break;
       case 'close-exercise-detail': if (element.matches('[data-detail-card]')) break; state.detailExercise = null; await render(); break;
