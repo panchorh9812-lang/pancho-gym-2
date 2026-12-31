@@ -79,6 +79,20 @@
   const root = $('#app');
   const FONT_SIZE_KEY = 'pg-font-size';
   const APP_COLOR_KEY = 'pg-app-color';
+  const WEIGHT_UNIT_KEY = 'pg-weight-unit';
+  const CALORIES_KEY_PREFIX = 'pg-calories-v1-';
+  const REMINDER_KEY_PREFIX = 'pg-reminder-v1-';
+  const currentWeightUnit = () => localStorage.getItem(WEIGHT_UNIT_KEY) === 'lb' ? 'lb' : 'kg';
+  const toDisplayWeight = value => currentWeightUnit() === 'lb' ? Number(value || 0) * 2.2046226218 : Number(value || 0);
+  const toStoredWeight = value => currentWeightUnit() === 'lb' ? Number(value || 0) / 2.2046226218 : Number(value || 0);
+  function getCaloriesData() { let d = {}; try { d = JSON.parse(localStorage.getItem(CALORIES_KEY_PREFIX + state.profileId) || '{}'); } catch (_) {} if (!d || typeof d !== 'object') d = {}; if (!Number(d.limit)) d.limit = 2000; if (d.date !== today()) { d.date = today(); d.consumed = 0; } d.consumed = Math.max(0, Number(d.consumed) || 0); return d; }
+  function saveCaloriesData(d) { localStorage.setItem(CALORIES_KEY_PREFIX + state.profileId, JSON.stringify(d)); }
+  function getReminderPrefs() { try { return JSON.parse(localStorage.getItem(REMINDER_KEY_PREFIX + state.profileId) || '{"enabled":false,"time":"07:00"}'); } catch (_) { return {enabled:false,time:'07:00'}; } }
+  function scheduleDailyReminder() { clearTimeout(state.reminderTimeout); const p = getReminderPrefs(); if (!p.enabled || !('Notification' in window) || Notification.permission !== 'granted') return; const now = new Date(), next = new Date(); next.setHours(7,0,0,0); if (next <= now) next.setDate(next.getDate()+1); state.reminderTimeout = setTimeout(async () => { try { const reg = await navigator.serviceWorker?.ready; if (reg && reg.showNotification) await reg.showNotification('PANCHO GYM 💪',{body:'¡Buenos días! Es momento de entrenar.',icon:'./assets/icons/icon-192.png',tag:'pancho-gym-7am'}); else new Notification('PANCHO GYM 💪',{body:'¡Buenos días! Es momento de entrenar.'}); } catch(e) { console.warn(e); } scheduleDailyReminder(); }, Math.min(next.getTime()-now.getTime(),2147480000)); }
+  async function enableDailyReminder() { if (!('Notification' in window)) return notify('Este navegador no admite notificaciones.','error'); const p = await Notification.requestPermission(); if (p !== 'granted') return notify('Activa el permiso de notificaciones en Chrome.','error'); const prefs=getReminderPrefs(); prefs.enabled=true; prefs.time='07:00'; localStorage.setItem(REMINDER_KEY_PREFIX+state.profileId,JSON.stringify(prefs)); scheduleDailyReminder(); notify('Recordatorio diario configurado para las 7:00 a. m.'); }
+  function estimateCaloriesBurned(session, seconds) { const kg=Number(state.profile && state.profile.weight)||70; const cardio=(session.exercises||[]).filter(x=>x.cardioRole&&(x.timerCompleted||(x.sets||[]).some(s=>s.done))).reduce((n,x)=>n+(Number(x.reps)||(x.cardioRole==='cardio-start'?20:10)),0); const total=Math.max(0,Number(seconds)||0)/60; return Math.max(0,Math.round((cardio*6+Math.max(0,total-cardio)*3.5)*3.5*kg/200)); }
+  async function checkWorkoutMilestones(session,pct) { session.milestones=Array.isArray(session.milestones)?session.milestones:[]; const messages=[[50,'¡Vas a la mitad! 🔥 Sigue así.'],[90,'¡Ya casi! 💪 Estás al 90%.'],[100,'¡LO CONSEGUISTE! 🏆 Rutina completada al 100%. ¡Felicidades!']]; let changed=false; for(const m of messages) if(pct>=m[0]&&!session.milestones.includes(m[0])) {session.milestones.push(m[0]);notify(m[1]);changed=true;} if(changed) await GymDB.put('sessions',session); }
+
   function applyAppColor(color = localStorage.getItem(APP_COLOR_KEY) || 'morado') {
     const valid = ['morado', 'verde', 'rosa', 'vino', 'blanco'].includes(color) ? color : 'morado';
     document.documentElement.dataset.appColor = valid;
@@ -612,7 +626,7 @@
     return {
       id: uid('session'), profileId: state.profileId, routineId: routine.id,
       routineName: routine.name, dayName: day.name, dayIndex,
-      status: 'active', startedAt: new Date().toISOString(), exercises
+      status: 'active', startedAt: new Date().toISOString(), exercises, milestones: []
     };
   }
   function workoutProgress(session) {
@@ -689,7 +703,7 @@
         const exercises = session.exercises.map((ex, exIndex) => {
         const info = EXERCISES[ex.exerciseId] || EXERCISES.squat;
         return `<article class="panel workout-exercise"><div class="workout-exercise-head"><img src="assets/exercises/${info.image}" alt="Ilustración de ${esc(info.name)}"><div><span class="eyebrow">${ex.cardioRole === "cardio-start" ? `CARDIO INICIAL · ${Number(ex.reps) || 20} MIN` : ex.cardioRole === "cardio-end" ? `CARDIO FINAL · ${Number(ex.reps) || 10} MIN` : `EJERCICIO ${exIndex + 1}`}</span><h3>${esc(ex.name || info.name)}</h3><small>${esc(info.muscle)}</small></div><button class="mini-edit" type="button" data-action="exercise-detail" data-id="${esc(ex.exerciseId)}" aria-label="Ver técnica de ${esc(info.name)}">ⓘ</button></div>
-          <div class="set-table"><div class="set-table-head"><span>Serie</span><span>Reps / min</span><span>Peso (kg)</span><span>Hecha</span></div>${ex.sets.map((set, setIndex) => `<div class="set-row ${set.done ? 'set-done' : ''}"><b>${setIndex + 1}</b><input type="number" min="1" max="300" value="${Number(set.reps) || 10}" aria-label="Repeticiones" data-session-field="reps" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${state.paused ? 'disabled' : ''}><input type="number" min="0" max="500" step="0.5" value="${Number(set.weight) || 0}" aria-label="Peso utilizado en kg" data-session-field="weight" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${state.paused ? 'disabled' : ''}><label class="set-check" aria-label="Marcar serie ${setIndex + 1}"><input type="checkbox" data-session-field="done" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${set.done ? 'checked' : ''} ${state.paused ? 'disabled' : ''}><span></span></label></div>`).join('')}</div>
+          <div class="set-table"><div class="set-table-head"><span>Serie</span><span>Reps / min</span><span>Peso (${currentWeightUnit()})</span><span>Hecha</span></div>${ex.sets.map((set, setIndex) => `<div class="set-row ${set.done ? 'set-done' : ''}"><b>${setIndex + 1}</b><input type="number" min="1" max="300" value="${Number(set.reps) || 10}" aria-label="Repeticiones" data-session-field="reps" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${state.paused ? 'disabled' : ''}><input type="number" min="0" max="500" step="0.5" value="${toDisplayWeight(set.weight).toFixed(1)}" aria-label="Peso utilizado en ${currentWeightUnit()}" data-session-field="weight" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${state.paused ? 'disabled' : ''}><label class="set-check" aria-label="Marcar serie ${setIndex + 1}"><input type="checkbox" data-session-field="done" data-ex-index="${exIndex}" data-set-index="${setIndex}" ${set.done ? 'checked' : ''} ${state.paused ? 'disabled' : ''}><span></span></label></div>`).join('')}</div>
           ${!ex.cardioRole ? `<div class="session-set-actions"><button type="button" class="button button-outline" data-action="add-session-set" data-index="${exIndex}" ${state.paused || ex.sets.length >= 50 ? "disabled" : ""}>＋ Agregar serie</button><button type="button" class="button button-quiet" data-action="remove-session-set" data-index="${exIndex}" ${state.paused || ex.sets.length <= 1 ? "disabled" : ""}>− Quitar última</button></div>` : ""}<div class="workout-exercise-foot"><span>Descanso sugerido: ${Number(ex.rest) || 60} s</span><label>Sustituir <select data-replace-exercise="${exIndex}" ${(state.paused || ex.cardioRole) ? 'disabled' : ''}>${Object.entries(EXERCISES).map(([id, item]) => `<option value="${id}" ${id === ex.exerciseId ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label></div></article>`;
       }).join('');
       return `<div class="page-heading"><div><span class="eyebrow">SESIÓN EN CURSO</span><h1>${esc(session.routineName)}</h1><p>${esc(session.dayName)} · ${fmtDate(session.startedAt)}</p></div><span class="live-chip">● ${state.paused ? 'EN PAUSA' : 'EN VIVO'}</span></div>
@@ -955,7 +969,7 @@
       case 'start-selected-workout': {
         const rid = $('#training-routine')?.value || state.routines[0]?.id;
         const routine = state.routines.find(r => r.id === rid); if (!routine) return notify('No se encontró la rutina seleccionada.', 'error');
-        const session = newSession(routine); await GymDB.put('sessions', session); state.activeSession = session; state.selectedRoutineId = routine.id; state.paused = false; state.timerRemaining = 0; state.view = 'entrenar'; await render(); notify('¡Entrenamiento iniciado!'); break;
+        const session = newSession(routine); await GymDB.put('sessions', session); state.activeSession = session; state.selectedRoutineId = routine.id; state.paused = false; state.timerRemaining = 0; state.view = 'entrenar'; await render(); notify('¡Hoy es un gran día para superarte! 💪 Tu entrenamiento comienza ahora.'); break;
       }
       case 'exercise-detail': state.detailExercise = id; await render(); break;
       case 'close-exercise-detail': if (element.matches('[data-detail-card]')) break; state.detailExercise = null; await render(); break;
@@ -970,11 +984,13 @@
       case 'pause-workout': state.paused = true; clearInterval(state.timerInterval); stopCardioTimer(); pauseExerciseTimer(); await GymDB.put('sessions', state.activeSession); await render(); break;
       case 'resume-workout': state.paused = false; resumeExerciseTimer(); await GymDB.put('sessions', state.activeSession); await render(); break;
       case 'cancel-workout': if (confirm('¿Cancelar esta sesión? No aparecerá como entrenamiento completado en tu historial.')) { clearInterval(state.timerInterval); clearInterval(state.exerciseTimerInterval); state.exerciseTimerInterval = null; stopCardioTimer(); const s = { ...state.activeSession, status: 'cancelled', endedAt: new Date().toISOString() }; await GymDB.put('sessions', s); state.activeSession = null; state.paused = false; state.timerRemaining = 0; notify('Sesión cancelada.'); await render(); } break;
-      case 'finish-workout': if (confirm('¿Has terminado tu entrenamiento? Se guardará en el historial.')) { clearInterval(state.timerInterval); clearInterval(state.exerciseTimerInterval); state.exerciseTimerInterval = null; state.activeSession.exercises.forEach(ex => { if (!ex.cardioRole && ex.timerStartedAt) { ex.timerElapsedSeconds = exerciseElapsed(ex); ex.timerStartedAt = null; } }); stopCardioTimer(); const started = new Date(state.activeSession.startedAt).getTime(); const s = { ...state.activeSession, status: 'completed', endedAt: new Date().toISOString(), durationSeconds: Math.max(0, Math.round((Date.now() - started) / 1000)) }; await GymDB.put('sessions', s); state.activeSession = null; state.paused = false; state.timerRemaining = 0; notify('¡Sesión completada! Tu progreso se ha guardado.'); await render(); } break;
+      case 'finish-workout': if (confirm('¿Has terminado tu entrenamiento? Se guardará en el historial.')) { clearInterval(state.timerInterval); clearInterval(state.exerciseTimerInterval); state.exerciseTimerInterval = null; state.activeSession.exercises.forEach(ex => { if (!ex.cardioRole && ex.timerStartedAt) { ex.timerElapsedSeconds = exerciseElapsed(ex); ex.timerStartedAt = null; } }); stopCardioTimer(); const started = new Date(state.activeSession.startedAt).getTime(); const durationSeconds = Math.max(0, Math.round((Date.now() - started) / 1000)); const s = { ...state.activeSession, status: 'completed', endedAt: new Date().toISOString(), durationSeconds, caloriesBurned: estimateCaloriesBurned(state.activeSession, durationSeconds) }; await GymDB.put('sessions', s); state.activeSession = null; state.paused = false; state.timerRemaining = 0; notify('¡Sesión completada! Tu progreso se ha guardado.'); await render(); } break;
       case 'jump-measurement': $('#measurement-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'delete-measurement': if (confirm('¿Eliminar este registro de medidas?')) { await GymDB.remove('measurements', id); notify('Registro eliminado.'); await render(); } break;
       case 'delete-photo': if (confirm('¿Eliminar esta fotografía de forma permanente?')) { await GymDB.remove('photos', id); state.photoCompare = state.photoCompare.filter(x => x !== id); notify('Fotografía eliminada.'); await render(); } break;
       case 'export-backup': await exportBackup(); break;
+      case 'enable-daily-reminder': await enableDailyReminder(); await render(); break;
+      case 'disable-daily-reminder': { const p=getReminderPrefs(); p.enabled=false; localStorage.setItem(REMINDER_KEY_PREFIX+state.profileId,JSON.stringify(p)); clearTimeout(state.reminderTimeout); notify('Recordatorio desactivado.'); await render(); break; }
       case 'install-app': if (state.installPrompt) { state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt = null; await render(); } else notify('Abre el menú de Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».', 'info'); break;
     }
   }
@@ -1085,6 +1101,7 @@
         notify('¡Foto de perfil guardada!');
         await render(); return;
       }
+      if (target.id === 'weight-unit-select') { localStorage.setItem(WEIGHT_UNIT_KEY,target.value==='lb'?'lb':'kg'); await render(); return; }
       if (target.id === 'app-color-select') {
         const color = applyAppColor(target.value);
         localStorage.setItem(APP_COLOR_KEY, color);
@@ -1135,9 +1152,10 @@
         const exIndex = Number(target.dataset.exIndex), setIndex = Number(target.dataset.setIndex), field = target.dataset.sessionField;
         const set = state.activeSession?.exercises?.[exIndex]?.sets?.[setIndex];
         if (set && !state.paused) {
-          set[field] = field === 'done' ? target.checked : Math.max(field === 'weight' ? 0 : 1, Number(target.value) || 0);
+          set[field] = field === 'done' ? target.checked : field === 'weight' ? Math.max(0, toStoredWeight(target.value)) : Math.max(1, Number(target.value) || 0);
           await GymDB.put('sessions', state.activeSession);
           const { pct, done, total } = workoutProgress(state.activeSession);
+          if (field === 'done') await checkWorkoutMilestones(state.activeSession, pct);
           const summary = $('.workout-summary');
           if (summary) { summary.querySelector('.progress-ring').style.setProperty('--progress', `${pct * 3.6}deg`); summary.querySelector('.progress-ring span').textContent = `${pct}%`; summary.querySelector('strong')?.replaceChildren(document.createTextNode(`${pct}%`)); summary.querySelector('p')?.replaceChildren(document.createTextNode(`${done} de ${total} series completadas`)); summary.querySelector('.progress-track span').style.width = `${pct}%`; }
           if (field === 'done') await render();
@@ -1203,6 +1221,7 @@
         await GymDB.put('routines', r); state.editRoutine = null; notify('Rutina guardada en este perfil.'); await render();
       }
       if (form.id === 'measurement-form') await saveMeasurement(form);
+      if (form.id === 'calories-form') { const fd = new FormData(form), d = getCaloriesData(); d.limit = Math.max(1,Number(fd.get('limit'))||2000); d.consumed = Math.max(0,Number(fd.get('consumed'))||0); d.date=today(); saveCaloriesData(d); notify('Registro de calorías actualizado.'); await render(); }
       if (form.id === 'photo-form') await addPhoto(form);
     } catch (error) { console.error(error); notify(error.message || 'No se pudieron guardar los cambios.', 'error'); }
   });
@@ -1304,7 +1323,7 @@
       await GymDB.seed();
       if (!(await GymDB.get('profiles', state.profileId))) state.profileId = (await GymDB.getAll('profiles'))[0]?.id;
       try { await navigator.storage?.persist?.(); } catch (_) { /* Optional browser quota hint. */ }
-      await registerPWA(); await render(); await importSharedRoutineLink();
+      await registerPWA(); scheduleDailyReminder(); await render(); await importSharedRoutineLink();
       if (navigator.storage?.estimate) {
         const estimate = await navigator.storage.estimate();
         console.info('Almacenamiento del navegador:', estimate);
